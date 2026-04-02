@@ -1,4 +1,19 @@
 export namespace API {
+  export type UserRole = 'admin' | 'user';
+
+  export type Token = {
+    userName: string;
+    userCode: string;
+    role: UserRole;
+    nickName?: string;
+    avatar?: string;
+    email?: string;
+    phone?: string;
+    department?: string;
+    locale?: 'zh-CN' | 'en-US';
+    privSet: string[];
+  };
+
   /** GET /api/currentUser */
   export type GET_API_CURRENT_USER_QUERY = {
     /** example:  123 */

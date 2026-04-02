@@ -18,7 +18,7 @@ export default [
       {
         name: 'login',
         path: '/user/login',
-        component: './User/Login',
+        component: './User/Login/RoleLogin',
       },
     ],
   },
@@ -26,7 +26,7 @@ export default [
     path: '/welcome',
     name: 'welcome',
     icon: 'smile',
-    component: './Welcome',
+    component: './WelcomeSettingsHome',
   },
   {
     path: '/base',
@@ -40,6 +40,24 @@ export default [
         access: 'hasPrivilege',
       },
       {
+        path: '/base/asset',
+        name: 'asset',
+        component: './base/asset/AssetWorkspace',
+        access: 'hasPrivilege',
+      },
+      {
+        path: '/base/borrow',
+        name: 'borrow',
+        component: './base/borrow/BorrowWorkspace',
+        access: 'hasPrivilege',
+      },
+      {
+        path: '/base/repair',
+        name: 'repair',
+        component: './base/repair/RepairWorkspace',
+        access: 'hasPrivilege',
+      },
+      {
         path: '/base/department/detail',
         name: 'departmentDetail',
         hideInMenu: true,
@@ -49,7 +67,7 @@ export default [
       {
         path: '/base/charts',
         name: 'charts',
-        component: './base/charts',
+        component: './base/charts/AssetChartsWorkspace',
         access: 'hasPrivilege',
       },
     ],
