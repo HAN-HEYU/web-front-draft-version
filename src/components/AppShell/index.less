@@ -1,4 +1,4 @@
-.app-shell {
+﻿.app-shell {
   --app-bg: #eef4f1;
   --app-bg-soft: #f7fbf9;
   --app-border: rgba(15, 23, 42, 0.08);
@@ -95,14 +95,13 @@
 
 .app-shell-body {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 320px;
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: 18px;
   min-height: calc(100vh - 75px);
   padding: 18px;
 }
 
 .app-shell-sidebar,
-.app-shell-aside,
 .app-shell-main-inner {
   border: 1px solid var(--app-border);
   border-radius: 28px;
@@ -204,67 +203,6 @@
   min-height: 100%;
   padding: 22px;
   background: linear-gradient(180deg, #ffffff, var(--app-bg-soft));
-}
-
-.app-shell-aside {
-  display: grid;
-  gap: 14px;
-  align-content: start;
-  padding: 18px;
-  background: linear-gradient(180deg, #fcfdfc, #f5f8f6);
-}
-
-.app-shell-side-card {
-  padding: 18px;
-  background: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 22px;
-}
-
-.app-shell-side-label {
-  color: var(--app-text-soft);
-}
-
-.app-shell-side-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.app-shell-side-grid div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  background: #f7faf8;
-  border-radius: 16px;
-}
-
-.app-shell-side-grid span {
-  color: var(--app-text-soft);
-  font-size: 12px;
-}
-
-.app-shell-side-grid strong {
-  font-weight: 700;
-  font-size: 22px;
-}
-
-.app-shell-side-list {
-  margin: 14px 0 0;
-  padding-left: 18px;
-  color: var(--app-text-soft);
-  line-height: 1.8;
-}
-
-@media (max-width: 1440px) {
-  .app-shell-body {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-
-  .app-shell-aside {
-    display: none;
-  }
 }
 
 @media (max-width: 992px) {

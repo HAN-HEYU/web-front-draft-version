@@ -15,8 +15,6 @@ export default {
   'menu.base.asset': 'Asset Management',
   'menu.base.borrow': 'Asset Borrow',
   'menu.base.repair': 'Repair Request',
-  'menu.base.department': 'Department',
-  'menu.base.departmentDetail': 'Department Detail',
   'menu.base.charts': 'Charts',
   'menu.dashboard': 'Dashboard',
   'menu.dashboard.analysis': 'Analysis',

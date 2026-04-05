@@ -1,9 +1,10 @@
-import {
+﻿import {
   addRepairRequest,
   assetStatusLabels,
   deleteRepairRequest,
   listAssets,
   listRepairRequests,
+  lockAssetForRepair,
   repairStatusLabels,
   resolveRepairRequest,
   type AssetRecord,
@@ -13,6 +14,7 @@ import {
 import {
   CheckCircleOutlined,
   DeleteOutlined,
+  LockOutlined,
   PlusOutlined,
   SearchOutlined,
   SyncOutlined,
@@ -57,7 +59,7 @@ const RepairWorkspace: React.FC = () => {
   const { initialState } = useModel('@@initialState');
   const currentToken = initialState?.currentToken;
   const isAdmin = access.isAdmin;
-  const currentUserName = currentToken?.userName || '';
+  const currentUserName = initialState?.currentToken?.userName || currentToken?.userName || '';
 
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
@@ -91,6 +93,7 @@ const RepairWorkspace: React.FC = () => {
       ? records
       : records.filter((item) => item.applicant.toLowerCase() === currentUserName.toLowerCase());
     const normalizedKeyword = keyword.trim().toLowerCase();
+
     return baseList.filter((record) => {
       const matchesKeyword =
         !normalizedKeyword ||
@@ -128,7 +131,7 @@ const RepairWorkspace: React.FC = () => {
       ...values,
       applicant: isAdmin ? values.applicant : currentUserName,
     });
-    message.success('维修申请已提交');
+    message.success('报修申请已提交');
     setModalOpen(false);
     form.resetFields();
     loadData();
@@ -137,6 +140,12 @@ const RepairWorkspace: React.FC = () => {
   const handleResolve = async (record: RepairRecord) => {
     await resolveRepairRequest(record.id);
     message.success('维修记录已标记为已修复');
+    loadData();
+  };
+
+  const handleLockAsset = async (record: RepairRecord) => {
+    await lockAssetForRepair(record.assetId);
+    message.success('资产已锁定，后续借用申请将无法再选择该资产');
     loadData();
   };
 
@@ -153,14 +162,17 @@ const RepairWorkspace: React.FC = () => {
       width: 280,
       render: (_, record) => {
         const matchedAsset = assets.find((item) => item.id === record.assetId);
+        const isLocked = matchedAsset?.status === 'repairing';
+
         return (
           <div>
             <Typography.Text strong>{record.assetName}</Typography.Text>
             <div style={{ marginTop: 4, color: 'rgba(15, 23, 42, 0.55)' }}>{record.assetCode}</div>
             {matchedAsset ? (
-              <Tag style={{ marginTop: 8 }} color="blue">
-                当前资产状态：{assetStatusLabels[matchedAsset.status]}
-              </Tag>
+              <Space size={8} wrap style={{ marginTop: 8 }}>
+                <Tag color="blue">当前资产状态：{assetStatusLabels[matchedAsset.status]}</Tag>
+                {isLocked ? <Tag color="warning">已锁定</Tag> : null}
+              </Space>
             ) : null}
           </div>
         );
@@ -198,14 +210,25 @@ const RepairWorkspace: React.FC = () => {
     {
       title: '操作',
       key: 'action',
-      width: 220,
+      width: 260,
       render: (_, record) => {
+        const matchedAsset = assets.find((item) => item.id === record.assetId);
+
         if (!isAdmin) {
-          return <Typography.Text type="secondary">仅管理员可结单</Typography.Text>;
+          return <Typography.Text type="secondary">仅管理员可处理工单</Typography.Text>;
         }
 
         return (
           <Space wrap size={4}>
+            {record.status === 'pending' && matchedAsset?.status !== 'repairing' ? (
+              <Button
+                type="link"
+                icon={<LockOutlined />}
+                onClick={() => handleLockAsset(record)}
+              >
+                锁定资产
+              </Button>
+            ) : null}
             {record.status === 'pending' ? (
               <Button
                 type="link"
@@ -217,7 +240,7 @@ const RepairWorkspace: React.FC = () => {
             ) : (
               <Typography.Text type="secondary">已完成</Typography.Text>
             )}
-            <Popconfirm title="确认删除该记录吗？" onConfirm={() => handleDelete(record)}>
+            <Popconfirm title="确认删除这条记录吗？" onConfirm={() => handleDelete(record)}>
               <Button type="link" danger icon={<DeleteOutlined />}>
                 删除
               </Button>
@@ -235,13 +258,13 @@ const RepairWorkspace: React.FC = () => {
           <Row gutter={[24, 24]} align="middle">
             <Col xs={24} lg={14}>
               <Typography.Title level={2} style={{ margin: 0 }}>
-                {isAdmin ? '维修处理中心' : '我的维修申请'}
+                {isAdmin ? '维修处理中⼼' : '我的维修申请'}
               </Typography.Title>
               <Typography.Paragraph
                 style={{ marginTop: 12, marginBottom: 0, color: 'rgba(15, 23, 42, 0.66)' }}
               >
                 {isAdmin
-                  ? '管理员可查看全部维修记录、结单并清理无效记录。'
+                  ? '管理员可查看全部维修记录、锁定故障资产并完成维修结单。'
                   : '普通用户可提交维修申请，并查看自己名下的维修进度。'}
               </Typography.Paragraph>
             </Col>
@@ -384,7 +407,7 @@ const RepairWorkspace: React.FC = () => {
                 <Space>
                   <ToolOutlined style={{ color: '#1677ff' }} />
                   <Typography.Text type="secondary">
-                    提交维修申请后，资产状态会自动切换为“维修中”。
+                    提交报修后会生成维修工单，管理员可按需锁定资产，锁定后该资产将不可再借用。
                   </Typography.Text>
                 </Space>
               </Card>

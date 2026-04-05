@@ -34,10 +34,9 @@ export default [
     icon: 'appstore',
     routes: [
       {
-        path: '/base/department',
-        name: 'department',
-        component: './base/department',
-        access: 'hasPrivilege',
+        path: '/base/asset-list',
+        name: 'assetList',
+        component: './base/assetList',
       },
       {
         path: '/base/asset',
@@ -55,13 +54,6 @@ export default [
         path: '/base/repair',
         name: 'repair',
         component: './base/repair/RepairWorkspace',
-        access: 'hasPrivilege',
-      },
-      {
-        path: '/base/department/detail',
-        name: 'departmentDetail',
-        hideInMenu: true,
-        component: './base/department/detail',
         access: 'hasPrivilege',
       },
       {

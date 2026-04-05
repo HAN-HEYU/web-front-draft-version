@@ -13,7 +13,6 @@ type NewLayoutProps = {
 
 const menuItems: NewLayoutMenuItem[] = [
   { key: '/welcome', label: '首页', path: '/welcome' },
-  { key: '/base/department', label: '部门管理', path: '/base/department' },
   { key: '/base/asset', label: '资产管理', path: '/base/asset' },
   { key: '/base/borrow', label: '借还记录', path: '/base/borrow' },
   { key: '/base/repair', label: '报修管理', path: '/base/repair' },

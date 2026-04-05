@@ -1,4 +1,4 @@
-import {
+﻿import {
   getDashboardSummary,
   listBorrowRequests,
   listRepairRequests,
@@ -8,7 +8,6 @@ import { logout } from '@/services/api/authentication';
 import {
   AppstoreOutlined,
   AreaChartOutlined,
-  DeploymentUnitOutlined,
   LaptopOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -32,6 +31,7 @@ type NavItem = {
   desc: string;
   path: string;
   routeName: string;
+  public?: boolean;
   icon: React.ReactNode;
 };
 
@@ -45,12 +45,13 @@ const navItems: NavItem[] = [
     icon: <AppstoreOutlined />,
   },
   {
-    key: '/base/department',
-    title: '部门管理',
-    desc: '组织结构维护',
-    path: '/base/department',
-    routeName: 'department',
-    icon: <DeploymentUnitOutlined />,
+    key: '/base/asset-list',
+    title: '资产列表',
+    desc: '查看公司全部资产',
+    path: '/base/asset-list',
+    routeName: 'assetList',
+    public: true,
+    icon: <LaptopOutlined />,
   },
   {
     key: '/base/asset',
@@ -95,7 +96,6 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
   const isMobile = !lg;
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showRightPanel, setShowRightPanel] = useState(true);
   const [dashboard, setDashboard] = useState<DashboardSummary>();
   const [personalSummary, setPersonalSummary] = useState({
     borrowPending: 0,
@@ -118,6 +118,7 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
         const myRepairs = repairs.filter(
           (item) => item.applicant.toLowerCase() === normalizedUserName,
         );
+
         setPersonalSummary({
           borrowPending: myBorrows.filter((item) => item.status === 'pending').length,
           repairPending: myRepairs.filter((item) => item.status === 'pending').length,
@@ -131,7 +132,7 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
   }, [currentToken?.role, currentToken?.userName, location.pathname]);
 
   const visibleNavItems = useMemo(() => {
-    return navItems.filter((item) => access.canVisit(item.routeName));
+    return navItems.filter((item) => item.public || access.canVisit(item.routeName));
   }, [access]);
 
   const activePath = useMemo(() => {
@@ -139,6 +140,7 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
     if (exact) {
       return exact.path;
     }
+
     return visibleNavItems.find((item) => location.pathname.startsWith(item.path))?.path;
   }, [location.pathname, visibleNavItems]);
 
@@ -173,6 +175,7 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
           首页支持个人资料和语言切换，菜单会随角色自动变化。
         </Typography.Paragraph>
       </div>
+
       <div className="app-shell-nav">
         {visibleNavItems.map((item) => (
           <button
@@ -203,6 +206,7 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
               onClick={() => setSidebarOpen((value) => !value)}
             />
           ) : null}
+
           <div className="app-shell-brand">
             <div className="app-shell-brand-icon">
               <AppstoreOutlined />
@@ -232,8 +236,8 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
           <div className="app-shell-user">
             <Avatar
               size={32}
-              src={currentToken?.avatar}
-              icon={!currentToken?.avatar ? <UserOutlined /> : undefined}
+              src={currentToken?.avatar?.trim() || undefined}
+              icon={!currentToken?.avatar?.trim() ? <UserOutlined /> : undefined}
             />
             <div>
               <div className="app-shell-user-name">{displayName}</div>
@@ -243,9 +247,6 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
             </div>
           </div>
 
-          <Button type="text" onClick={() => setShowRightPanel((value) => !value)}>
-            {showRightPanel ? '隐藏右侧信息' : '显示右侧信息'}
-          </Button>
           <Button type="text" icon={<LogoutOutlined />} onClick={handleLogout}>
             退出登录
           </Button>
@@ -270,92 +271,6 @@ const AdaptiveShell: React.FC<AdaptiveShellProps> = ({ children }) => {
         <main className="app-shell-main">
           <section className="app-shell-main-inner">{children}</section>
         </main>
-
-        {showRightPanel ? (
-          <aside className="app-shell-aside">
-            <div className="app-shell-side-card">
-              <Typography.Text className="app-shell-side-label">
-                {currentToken?.role === 'admin' ? '系统概览' : '我的流程'}
-              </Typography.Text>
-              <Typography.Title level={3} style={{ margin: '10px 0 18px' }}>
-                {currentToken?.role === 'admin'
-                  ? dashboard?.totalAssets || 0
-                  : personalSummary.borrowCount + personalSummary.repairCount}
-              </Typography.Title>
-              <div className="app-shell-side-grid">
-                {currentToken?.role === 'admin' ? (
-                  <>
-                    <div>
-                      <span>闲置资产</span>
-                      <strong>{dashboard?.idleAssets || 0}</strong>
-                    </div>
-                    <div>
-                      <span>使用中</span>
-                      <strong>{dashboard?.inUseAssets || 0}</strong>
-                    </div>
-                    <div>
-                      <span>待审核借用</span>
-                      <strong>{dashboard?.borrowPending || 0}</strong>
-                    </div>
-                    <div>
-                      <span>待处理报修</span>
-                      <strong>{dashboard?.repairPending || 0}</strong>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <span>借用申请</span>
-                      <strong>{personalSummary.borrowCount}</strong>
-                    </div>
-                    <div>
-                      <span>借用待审</span>
-                      <strong>{personalSummary.borrowPending}</strong>
-                    </div>
-                    <div>
-                      <span>维修申请</span>
-                      <strong>{personalSummary.repairCount}</strong>
-                    </div>
-                    <div>
-                      <span>维修待处理</span>
-                      <strong>{personalSummary.repairPending}</strong>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="app-shell-side-card">
-              <Typography.Text className="app-shell-side-label">当前权限</Typography.Text>
-              <ul className="app-shell-side-list">
-                {currentToken?.role === 'admin' ? (
-                  <>
-                    <li>可维护资产台账、审批借用并处理维修结单。</li>
-                    <li>可进入部门管理、统计分析和系统管理模块。</li>
-                    <li>可在首页维护自己的昵称、头像和语言设置。</li>
-                  </>
-                ) : (
-                  <>
-                    <li>可提交借用申请和维修申请。</li>
-                    <li>仅查看本人相关流程记录。</li>
-                    <li>可在首页维护自己的昵称、头像和语言设置。</li>
-                  </>
-                )}
-              </ul>
-            </div>
-
-            <div className="app-shell-side-card">
-              <Typography.Text className="app-shell-side-label">快捷跳转</Typography.Text>
-              <Space direction="vertical" style={{ width: '100%' }} size={10}>
-                {visibleNavItems.slice(0, 3).map((item) => (
-                  <Button block key={item.key} onClick={() => handleNavigate(item.path)}>
-                    {item.title}
-                  </Button>
-                ))}
-              </Space>
-            </div>
-          </aside>
-        ) : null}
       </div>
     </div>
   );

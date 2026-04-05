@@ -95,6 +95,7 @@ const WelcomeSettingsHome: React.FC = () => {
 
   const [form] = Form.useForm();
   const avatarPreview = Form.useWatch('avatar', form);
+  const normalizedAvatarPreview = avatarPreview?.trim();
   const [loading, setLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardSummary>();
@@ -183,7 +184,7 @@ const WelcomeSettingsHome: React.FC = () => {
   const openSettings = () => {
     form.setFieldsValue({
       nickName: currentToken?.nickName || currentToken?.userName || '',
-      avatar: currentToken?.avatar || '',
+      avatar: currentToken?.avatar?.trim() || '',
       email: currentToken?.email || '',
       phone: currentToken?.phone || '',
       department: currentToken?.department || '',
@@ -372,8 +373,8 @@ const WelcomeSettingsHome: React.FC = () => {
               <Space size={16} align="start">
                 <Avatar
                   size={72}
-                  src={currentToken?.avatar}
-                  icon={!currentToken?.avatar ? <UserOutlined /> : undefined}
+                  src={currentToken?.avatar?.trim() || undefined}
+                  icon={!currentToken?.avatar?.trim() ? <UserOutlined /> : undefined}
                 />
                 <div style={{ minWidth: 0 }}>
                   <Typography.Title level={4} style={{ margin: 0 }}>
@@ -505,8 +506,8 @@ const WelcomeSettingsHome: React.FC = () => {
               >
                 <Avatar
                   size={64}
-                  src={avatarPreview}
-                  icon={!avatarPreview ? <UserOutlined /> : undefined}
+                  src={normalizedAvatarPreview || undefined}
+                  icon={!normalizedAvatarPreview ? <UserOutlined /> : undefined}
                 />
                 <Typography.Text type="secondary">
                   支持使用图片链接作为头像，留空则显示默认头像。

@@ -1,10 +1,11 @@
-import {
+﻿import {
   addAsset,
   assetStatusLabels,
   assetTypeOptions,
   deleteAssets,
   listAssets,
   resetWorkspaceData,
+  scrapAssets,
   updateAsset,
   type AssetRecord,
   type AssetStatus,
@@ -15,6 +16,7 @@ import {
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
+  StopOutlined,
 } from '@ant-design/icons';
 import { PageContainer } from '@ant-design/pro-components';
 import {
@@ -104,6 +106,13 @@ const AssetWorkspace: React.FC = () => {
     );
   }, [filteredAssets]);
 
+  const canScrapAsset = (asset: AssetRecord) => asset.status !== 'in_use' && asset.status !== 'scrapped';
+
+  const selectedScrapableIds = useMemo(() => {
+    const selectedSet = new Set(selectedRowKeys.map((item) => Number(item)));
+    return filteredAssets.filter((asset) => selectedSet.has(asset.id) && canScrapAsset(asset)).map((asset) => asset.id);
+  }, [filteredAssets, selectedRowKeys]);
+
   const openCreateModal = () => {
     setEditingAsset(null);
     form.resetFields();
@@ -131,7 +140,7 @@ const AssetWorkspace: React.FC = () => {
       message.success('资产信息已更新');
     } else {
       await addAsset(values);
-      message.success('资产已新增');
+      message.success('资产已录入');
     }
 
     setModalOpen(false);
@@ -147,9 +156,21 @@ const AssetWorkspace: React.FC = () => {
     loadAssets();
   };
 
+  const handleScrap = async (ids: number[]) => {
+    const changedCount = await scrapAssets(ids);
+    setSelectedRowKeys([]);
+    if (!changedCount) {
+      message.warning('所选资产中没有可报废的记录');
+      return;
+    }
+
+    message.success(`已标记 ${changedCount} 条资产为报废`);
+    loadAssets();
+  };
+
   const columns: ColumnsType<AssetRecord> = [
     {
-      title: '资产编码',
+      title: '资产编号',
       dataIndex: 'code',
       width: 150,
       fixed: 'left',
@@ -168,9 +189,7 @@ const AssetWorkspace: React.FC = () => {
       title: '状态',
       dataIndex: 'status',
       width: 110,
-      render: (value: AssetStatus) => (
-        <Tag color={tagColorMap[value]}>{assetStatusLabels[value]}</Tag>
-      ),
+      render: (value: AssetStatus) => <Tag color={tagColorMap[value]}>{assetStatusLabels[value]}</Tag>,
     },
     {
       title: '领用人',
@@ -203,13 +222,22 @@ const AssetWorkspace: React.FC = () => {
     {
       title: '操作',
       key: 'action',
-      width: 150,
+      width: 220,
       fixed: 'right',
       render: (_, record) => (
-        <Space size={4}>
+        <Space size={4} wrap>
           <Button type="link" icon={<EditOutlined />} onClick={() => openEditModal(record)}>
             编辑
           </Button>
+          <Popconfirm
+            title="确认将该资产标记为报废吗？"
+            onConfirm={() => handleScrap([record.id])}
+            disabled={!canScrapAsset(record)}
+          >
+            <Button type="link" danger disabled={!canScrapAsset(record)} icon={<StopOutlined />}>
+              标记报废
+            </Button>
+          </Popconfirm>
           <Popconfirm title="确认删除该资产吗？" onConfirm={() => handleDelete([record.id])}>
             <Button type="link" danger icon={<DeleteOutlined />}>
               删除
@@ -232,7 +260,7 @@ const AssetWorkspace: React.FC = () => {
               <Typography.Paragraph
                 style={{ marginTop: 12, marginBottom: 0, color: 'rgba(15, 23, 42, 0.66)' }}
               >
-                管理员可在此维护固定资产信息，支持增删改查、状态筛选和演示数据重置。
+                当前页面仅管理员可访问，支持资产录入、编辑、报废标记、状态筛选和演示数据重置。
               </Typography.Paragraph>
             </Col>
             <Col xs={24} lg={10}>
@@ -250,7 +278,7 @@ const AssetWorkspace: React.FC = () => {
                   重置演示数据
                 </Button>
                 <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
-                  新增资产
+                  资产录入
                 </Button>
               </Space>
             </Col>
@@ -276,11 +304,7 @@ const AssetWorkspace: React.FC = () => {
         </Col>
         <Col xs={24} sm={12} xl={6}>
           <Card style={cardStyle}>
-            <Statistic
-              title="维修 / 报废"
-              value={stats.repairing + stats.scrapped}
-              valueStyle={{ color: '#fa8c16' }}
-            />
+            <Statistic title="维修 / 报废" value={stats.repairing + stats.scrapped} valueStyle={{ color: '#fa8c16' }} />
           </Card>
         </Col>
       </Row>
@@ -350,8 +374,21 @@ const AssetWorkspace: React.FC = () => {
           }}
         >
           <Typography.Text strong>资产列表</Typography.Text>
-          <Space>
+          <Space wrap>
             <Typography.Text type="secondary">已选 {selectedRowKeys.length} 项</Typography.Text>
+            <Popconfirm
+              title="确认将所选可操作资产标记为报废吗？"
+              onConfirm={() => handleScrap(selectedScrapableIds)}
+              disabled={!selectedScrapableIds.length}
+            >
+              <Button
+                danger
+                disabled={!selectedScrapableIds.length}
+                icon={<StopOutlined />}
+              >
+                批量报废
+              </Button>
+            </Popconfirm>
             <Button
               danger
               disabled={!selectedRowKeys.length}
@@ -378,13 +415,13 @@ const AssetWorkspace: React.FC = () => {
             pageSize: 8,
             showSizeChanger: false,
           }}
-          scroll={{ x: 1200 }}
+          scroll={{ x: 1320 }}
         />
       </Card>
 
       <Modal
         open={modalOpen}
-        title={editingAsset ? '编辑资产' : '新增资产'}
+        title={editingAsset ? '编辑资产' : '资产录入'}
         onOk={handleSubmit}
         onCancel={() => {
           setModalOpen(false);

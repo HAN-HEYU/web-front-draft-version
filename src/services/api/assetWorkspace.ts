@@ -483,6 +483,29 @@ export async function updateAsset(asset: AssetRecord) {
   return assets[index];
 }
 
+export async function scrapAssets(ids: number[]) {
+  const idSet = new Set(ids);
+  const assets = getAssetsSnapshot();
+  let changedCount = 0;
+
+  const nextAssets = assets.map((item) => {
+    if (!idSet.has(item.id) || item.status === 'in_use' || item.status === 'scrapped') {
+      return item;
+    }
+
+    changedCount += 1;
+    return {
+      ...item,
+      status: 'scrapped' as AssetStatus,
+      owner: undefined,
+    };
+  });
+
+  saveAssets(nextAssets);
+  await waitTime(80);
+  return changedCount;
+}
+
 export async function deleteAssets(ids: number[]) {
   const idSet = new Set(ids);
   const assets = getAssetsSnapshot().filter((item) => !idSet.has(item.id));
@@ -602,11 +625,27 @@ export async function addRepairRequest(payload: Partial<RepairRecord>) {
   };
   repairs.unshift(nextRecord);
   saveRepairs(repairs);
-  updateAssetPatch(asset.id, {
+  await waitTime(80);
+  return nextRecord;
+}
+
+export async function lockAssetForRepair(assetId: number) {
+  const assets = getAssetsSnapshot();
+  const asset = assets.find((item) => item.id === assetId);
+  if (!asset) {
+    return null;
+  }
+
+  if (asset.status === 'repairing' || asset.status === 'scrapped') {
+    await waitTime(40);
+    return asset;
+  }
+
+  updateAssetPatch(assetId, {
     status: 'repairing',
   });
   await waitTime(80);
-  return nextRecord;
+  return getAssetsSnapshot().find((item) => item.id === assetId) || null;
 }
 
 export async function resolveRepairRequest(id: number) {

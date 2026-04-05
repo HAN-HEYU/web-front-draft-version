@@ -2,7 +2,6 @@ import { getAssetDashboard, type AssetDashboard } from '@/services/api/assetMana
 import {
   AppstoreOutlined,
   AreaChartOutlined,
-  DeploymentUnitOutlined,
   LaptopOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -33,13 +32,6 @@ const navItems: NavItem[] = [
     desc: '项目总览',
     path: '/welcome',
     icon: <AppstoreOutlined />,
-  },
-  {
-    key: '/base/department',
-    title: '部门管理',
-    desc: '组织结构',
-    path: '/base/department',
-    icon: <DeploymentUnitOutlined />,
   },
   {
     key: '/base/asset',

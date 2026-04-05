@@ -8,7 +8,6 @@ import { logout } from '@/services/api/authentication';
 import {
   AppstoreOutlined,
   AreaChartOutlined,
-  DeploymentUnitOutlined,
   LaptopOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -43,14 +42,6 @@ const navItems: NavItem[] = [
     path: '/welcome',
     routeName: 'welcome',
     icon: <AppstoreOutlined />,
-  },
-  {
-    key: '/base/department',
-    title: '部门管理',
-    desc: '组织结构',
-    path: '/base/department',
-    routeName: 'department',
-    icon: <DeploymentUnitOutlined />,
   },
   {
     key: '/base/asset',
@@ -322,7 +313,7 @@ const RoleAppShell: React.FC<RoleAppShellProps> = ({ children }) => {
                 {currentToken?.role === 'admin' ? (
                   <>
                     <li>可维护资产台账、审批借用并处理维修结单。</li>
-                    <li>可进入部门管理、统计分析和系统管理模块。</li>
+                    <li>可进入统计分析和系统管理模块。</li>
                     <li>拥有全部页面访问权限。</li>
                   </>
                 ) : (
