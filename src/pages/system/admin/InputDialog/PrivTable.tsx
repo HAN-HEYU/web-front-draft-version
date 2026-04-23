@@ -1,20 +1,17 @@
-/**
- * 名称：管理员对话框中的权限列表
- * 作者：李洪文
- * 单位：山东大学
- * 上次修改：2023-3-3
- */
-import { Checkbox, CheckboxOptionType, Form, Input, Table } from 'antd';
+import { useAppLocale } from '@/i18n/common';
+import { listModules } from '@/services/api/admin';
 import WindowsFilled from '@ant-design/icons/WindowsFilled';
+import { useIntl } from '@umijs/max';
+import { Checkbox, Table, type CheckboxOptionType } from 'antd';
 import React, { useCallback, useEffect, useImperativeHandle, useState } from 'react';
 import routes from '../../../../../config/routes';
-import { useIntl, useModel } from '@umijs/max';
-import { listModules } from '@/services/api/admin';
+
 interface MenuModel {
   resourceKey: string;
   description: string;
   folder: string;
 }
+
 interface PrivTableProps {
   disabled: boolean;
   value?: API.AdminModDTO[];
@@ -26,67 +23,98 @@ export interface PrivTableRef {
   clearSelections: () => void;
 }
 
+const copyMap = {
+  'zh-CN': {
+    folder: '菜单目录',
+    module: '模块名称',
+    privilege: '权限',
+  },
+  'zh-TW': {
+    folder: '選單目錄',
+    module: '模組名稱',
+    privilege: '權限',
+  },
+  'en-US': {
+    folder: 'Menu Group',
+    module: 'Module Name',
+    privilege: 'Privileges',
+  },
+  'ja-JP': {
+    folder: 'メニュー分類',
+    module: 'モジュール名',
+    privilege: '権限',
+  },
+} as const;
+
 export default React.forwardRef<PrivTableRef, PrivTableProps>((props: PrivTableProps, ref) => {
+  const locale = useAppLocale();
+  const copy = copyMap[locale];
   const intl = useIntl();
   const [menuList, setMenuList] = useState<MenuModel[]>([]);
   const [allModList, setAllModList] = useState<API.ModuleVO[]>([]);
+
   const selectAll = useCallback(() => {
     const list: API.AdminModDTO[] = [];
     allModList.forEach((item) => {
       const privList: string[] = [];
-      item.privilegeList!.forEach((priv) => privList.push(priv.id!));
-
+      item.privilegeList?.forEach((priv) => privList.push(priv.id!));
       list.push({
         id: item.id,
         privList,
       });
     });
-    props.onChange && props.onChange(list);
-  }, [allModList]);
+    props.onChange?.(list);
+  }, [allModList, props]);
 
   const clearSelections = useCallback(() => {
-    props.onChange && props.onChange([]);
-  }, []);
+    props.onChange?.([]);
+  }, [props]);
 
   const clearModPrivs = (modId: string) => {
     const privs = props.value?.filter((o) => o.id !== modId) || [];
-    props.onChange && props.onChange(privs);
+    props.onChange?.(privs);
   };
+
   const selectAllModPrivs = (modId: string) => {
     const privs = props.value?.filter((o) => o.id !== modId) || [];
     const mod = allModList.find((item) => item.id === modId);
-    if (!mod) return;
+    if (!mod) {
+      return;
+    }
     const vals: string[] = [];
-    mod.privilegeList!.forEach((item) => vals.push(item.id!));
+    mod.privilegeList?.forEach((item) => vals.push(item.id!));
     privs.push({ id: modId, privList: vals });
-    props.onChange && props.onChange(privs);
+    props.onChange?.(privs);
   };
 
   useImperativeHandle(ref, () => ({
-    // 暴露给父组件的方法
     selectAll,
     clearSelections,
   }));
 
   useEffect(() => {
     listModules().then((result) => setAllModList(result || []));
-    const menuList: MenuModel[] = [];
+    const nextMenuList: MenuModel[] = [];
     routes.forEach((item) => {
-      if (!item.name || item.name === 'welcome') return;
-      if (!item.routes || item.routes.length == 0) {
+      if (!item.name || item.name === 'welcome') {
+        return;
+      }
+      if (!item.routes || item.routes.length === 0) {
         return;
       }
       item.routes.forEach((mod) => {
-        if (!mod.name || mod.hideInMenu) return;
-        menuList.push({
+        if (!mod.name || mod.hideInMenu) {
+          return;
+        }
+        nextMenuList.push({
           resourceKey: mod.name,
           description: intl.formatMessage({ id: `menu.${item.name}.${mod.name}` }),
           folder: intl.formatMessage({ id: `menu.${item.name}` }),
         });
       });
     });
-    setMenuList(menuList);
-  }, []);
+    setMenuList(nextMenuList);
+  }, [intl]);
 
   const handlePrivChange = (privList: string[], key: string) => {
     const modList = [...(props.value || [])];
@@ -96,16 +124,16 @@ export default React.forwardRef<PrivTableRef, PrivTableProps>((props: PrivTableP
     } else {
       modList.push({
         id: key,
-        privList: privList,
+        privList,
       });
     }
 
-    props.onChange && props.onChange(modList);
+    props.onChange?.(modList);
   };
 
   const columns = [
     {
-      title: '菜单目录',
+      title: copy.folder,
       width: 120,
       dataIndex: 'folder',
       render: (v: string) => (
@@ -116,7 +144,7 @@ export default React.forwardRef<PrivTableRef, PrivTableProps>((props: PrivTableP
       ),
     },
     {
-      title: '模块名称',
+      title: copy.module,
       width: 120,
       dataIndex: 'description',
       render: (v: string, record: MenuModel) => {
@@ -126,17 +154,20 @@ export default React.forwardRef<PrivTableRef, PrivTableProps>((props: PrivTableP
         }
         const privMod = props.value?.find((item) => item.id === record.resourceKey);
         const checked =
-          !!mod?.privilegeList?.length && mod?.privilegeList?.length === privMod?.privList?.length;
+          !!mod.privilegeList.length && mod.privilegeList.length === privMod?.privList?.length;
 
         return (
           <Checkbox
             onClick={() => {
-              checked ? clearModPrivs(record.resourceKey) : selectAllModPrivs(record.resourceKey);
+              if (checked) {
+                clearModPrivs(record.resourceKey);
+              } else {
+                selectAllModPrivs(record.resourceKey);
+              }
             }}
             checked={checked}
             indeterminate={
-              !!privMod?.privList?.length &&
-              mod?.privilegeList?.length !== privMod?.privList?.length
+              !!privMod?.privList?.length && mod.privilegeList.length !== privMod?.privList?.length
             }
           >
             {v}
@@ -145,13 +176,13 @@ export default React.forwardRef<PrivTableRef, PrivTableProps>((props: PrivTableP
       },
     },
     {
-      title: '权限',
+      title: copy.privilege,
       dataIndex: 'resourceKey',
       render: (key: string) => {
         const mod = allModList.find((item) => item.id === key);
         const options: CheckboxOptionType[] = [];
         if (mod) {
-          mod.privilegeList!.forEach((item) =>
+          mod.privilegeList?.forEach((item) =>
             options.push({ label: item.description!, value: item.id! }),
           );
         }
@@ -166,11 +197,12 @@ export default React.forwardRef<PrivTableRef, PrivTableProps>((props: PrivTableP
             value={privs}
             options={options}
             onChange={(value) => handlePrivChange(value as string[], key)}
-          ></Checkbox.Group>
+          />
         );
       },
     },
   ];
+
   return (
     <Table
       size="small"

@@ -12,6 +12,7 @@ export default {
   'menu.system.onlineUser': 'Online Users',
   'menu.system.loginLog': 'Login Log',
   'menu.base': 'Base Data',
+  'menu.base.assetList': 'Asset List',
   'menu.base.asset': 'Asset Management',
   'menu.base.borrow': 'Asset Borrow',
   'menu.base.repair': 'Repair Request',

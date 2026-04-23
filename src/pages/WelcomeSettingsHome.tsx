@@ -1,3 +1,4 @@
+import { APP_LOCALE_OPTIONS } from '@/constants/locales';
 import {
   borrowStatusLabels,
   getDashboardSummary,
@@ -86,6 +87,8 @@ const localeOptions = [
   { value: 'zh-CN', label: '简体中文' },
   { value: 'en-US', label: 'English' },
 ];
+
+localeOptions.splice(0, localeOptions.length, ...APP_LOCALE_OPTIONS);
 
 const WelcomeSettingsHome: React.FC = () => {
   const access = useAccess();

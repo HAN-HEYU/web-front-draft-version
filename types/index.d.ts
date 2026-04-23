@@ -1,5 +1,6 @@
 export namespace API {
   export type UserRole = 'admin' | 'user';
+  export type AppLocale = 'zh-CN' | 'zh-TW' | 'en-US' | 'ja-JP';
 
   export type Token = {
     userName: string;
@@ -10,7 +11,7 @@ export namespace API {
     email?: string;
     phone?: string;
     department?: string;
-    locale?: 'zh-CN' | 'en-US';
+    locale?: AppLocale;
     privSet: string[];
   };
 

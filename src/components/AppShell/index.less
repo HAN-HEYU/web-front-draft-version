@@ -46,12 +46,14 @@
   display: grid;
   width: 42px;
   height: 42px;
-  color: #f2fffb;
-  font-size: 18px;
-  background: linear-gradient(135deg, var(--app-brand), var(--app-brand-deep));
-  border-radius: 14px;
-  box-shadow: 0 14px 28px rgba(15, 118, 110, 0.18);
   place-items: center;
+}
+
+.app-shell-brand-logo {
+  display: block;
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
 }
 
 .app-shell-brand-title {
@@ -84,13 +86,18 @@
 }
 
 .app-shell-user-name {
-  font-size: 13px;
   font-weight: 600;
+  font-size: 13px;
 }
 
 .app-shell-user-role {
   color: var(--app-text-soft);
   font-size: 12px;
+}
+
+.app-shell-locale-switcher {
+  min-width: 118px;
+  border-radius: 999px;
 }
 
 .app-shell-body {

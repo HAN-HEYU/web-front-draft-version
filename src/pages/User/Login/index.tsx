@@ -1,22 +1,22 @@
 import Footer from '@/components/Footer';
+import LocaleSwitcher from '@/components/LocaleSwitcher';
+import { login } from '@/services/api/authentication';
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
 import { LoginForm, ProFormCheckbox, ProFormText } from '@ant-design/pro-components';
 import { useEmotionCss } from '@ant-design/use-emotion-css';
-import { FormattedMessage, history, SelectLang, useIntl, useModel, Helmet } from '@umijs/max';
+import { FormattedMessage, Helmet, history, useIntl, useModel } from '@umijs/max';
 import { message } from 'antd';
-import Settings from '../../../../config/defaultSettings';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { login } from '@/services/api/authentication';
+import Settings from '../../../../config/defaultSettings';
 
 const Lang = () => {
   const langClassName = useEmotionCss(({ token }) => {
     return {
-      width: 42,
-      height: 42,
-      lineHeight: '42px',
       position: 'fixed',
+      top: 16,
       right: 16,
+      zIndex: 10,
       borderRadius: token.borderRadius,
       ':hover': {
         backgroundColor: token.colorBgTextHover,
@@ -26,7 +26,7 @@ const Lang = () => {
 
   return (
     <div className={langClassName} data-lang>
-      {SelectLang && <SelectLang />}
+      <LocaleSwitcher type="text" />
     </div>
   );
 };

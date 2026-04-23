@@ -18,6 +18,7 @@ export interface AssetRecord {
   owner?: string;
   manager?: string;
   department?: string;
+  location?: string;
   remark?: string;
 }
 
@@ -205,6 +206,7 @@ function normalizeAsset(asset: any): AssetRecord {
     owner: asset.owner || undefined,
     manager: asset.manager || undefined,
     department: asset.department || undefined,
+    location: asset.location || undefined,
     remark: asset.remark || undefined,
   };
 }
@@ -250,6 +252,7 @@ function getDefaultAssets(): AssetRecord[] {
       status: 'idle',
       manager: '王敏',
       department: '综合办公室',
+      location: 'A座 3层 工位区 A12',
       remark: '适合日常移动办公。',
     },
     {
@@ -262,6 +265,7 @@ function getDefaultAssets(): AssetRecord[] {
       owner: '刘晨',
       manager: '王敏',
       department: '财务部',
+      location: 'B座 2层 财务办公室',
       remark: '固定资产台账专用终端。',
     },
     {
@@ -274,6 +278,7 @@ function getDefaultAssets(): AssetRecord[] {
       owner: '行政部',
       manager: '赵凯',
       department: '行政部',
+      location: 'A座 1层 打印区',
       remark: '近期出现卡纸问题。',
     },
     {
@@ -286,6 +291,7 @@ function getDefaultAssets(): AssetRecord[] {
       owner: '市场部',
       manager: '赵凯',
       department: '市场部',
+      location: 'B座 5层 第一会议室',
     },
     {
       id: 5,
@@ -296,6 +302,7 @@ function getDefaultAssets(): AssetRecord[] {
       status: 'idle',
       manager: '王敏',
       department: '运营部',
+      location: '移动设备柜 02',
     },
     {
       id: 6,
@@ -306,6 +313,7 @@ function getDefaultAssets(): AssetRecord[] {
       status: 'scrapped',
       manager: '赵凯',
       department: '信息中心',
+      location: '旧设备仓库',
       remark: '已完成替换。',
     },
   ];
@@ -458,6 +466,7 @@ export async function addAsset(asset: Partial<AssetRecord>) {
     owner: asset.owner?.trim(),
     manager: asset.manager?.trim(),
     department: asset.department?.trim(),
+    location: asset.location?.trim(),
     remark: asset.remark?.trim(),
   };
 

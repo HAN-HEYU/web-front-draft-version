@@ -1,11 +1,117 @@
-import { getDashboardSummary } from '@/services/api/assetWorkspace';
 import { WorkspaceMetricCard, WorkspacePage, WorkspacePanel } from '@/components/WorkspaceSurface';
 import WorkspaceChart from '@/components/WorkspaceSurface/WorkspaceChart';
+import { getBorrowStatusLabel, useAppLocale } from '@/i18n/common';
+import { getDashboardSummary } from '@/services/api/assetWorkspace';
 import { Col, Empty, Row, Table } from 'antd';
 import type { EChartsOption } from 'echarts';
 import React, { useEffect, useMemo, useState } from 'react';
 
+const copyMap = {
+  'zh-CN': {
+    eyebrow: '分析看板',
+    title: '资产统计分析',
+    description:
+      '这一版统计页从轻量展示升级成更完整的可视化看板，用更克制但更有质感的图表风格来承接答辩和展示场景。',
+    asideTitle: '核心洞察',
+    asideMeta: '当前占比最高的资产类型',
+    noData: '暂无统计数据',
+    totalAssets: '资产总量',
+    totalAssetsHelp: '全量资产记录',
+    idleAssets: '闲置资产',
+    idleAssetsHelp: '可再次调配',
+    repairingAssets: '维修中',
+    repairingAssetsHelp: '处于锁定状态',
+    scrappedAssets: '已报废',
+    scrappedAssetsHelp: '退出使用资产',
+    typeDistribution: '资产类型分布',
+    statusStructure: '资产状态结构',
+    purchaseTrend: '最近 6 个月采购趋势',
+    borrowFlow: '借用流程结构',
+    details: '统计明细',
+    detailCategory: '分类',
+    detailCount: '数量',
+    noTrend: '暂无趋势数据',
+  },
+  'zh-TW': {
+    eyebrow: '分析看板',
+    title: '資產統計分析',
+    description:
+      '這一版統計頁將原本的輕量展示升級成更完整的視覺化看板，以更克制但更有質感的圖表風格承接展示場景。',
+    asideTitle: '核心洞察',
+    asideMeta: '目前占比最高的資產類型',
+    noData: '暫無統計資料',
+    totalAssets: '資產總量',
+    totalAssetsHelp: '全量資產記錄',
+    idleAssets: '閒置資產',
+    idleAssetsHelp: '可再次調配',
+    repairingAssets: '維修中',
+    repairingAssetsHelp: '處於鎖定狀態',
+    scrappedAssets: '已報廢',
+    scrappedAssetsHelp: '退出使用資產',
+    typeDistribution: '資產類型分布',
+    statusStructure: '資產狀態結構',
+    purchaseTrend: '最近 6 個月採購趨勢',
+    borrowFlow: '借用流程結構',
+    details: '統計明細',
+    detailCategory: '分類',
+    detailCount: '數量',
+    noTrend: '暫無趨勢資料',
+  },
+  'en-US': {
+    eyebrow: 'Analytics Studio',
+    title: 'Asset Analytics',
+    description:
+      'This version upgrades the analytics page from a lightweight summary into a fuller visual dashboard with cleaner charts for demos and reviews.',
+    asideTitle: 'Key Insight',
+    asideMeta: 'Top asset type by current share',
+    noData: 'No analytics data',
+    totalAssets: 'Total Assets',
+    totalAssetsHelp: 'All asset records',
+    idleAssets: 'Idle Assets',
+    idleAssetsHelp: 'Available for reassignment',
+    repairingAssets: 'Under Repair',
+    repairingAssetsHelp: 'Currently locked',
+    scrappedAssets: 'Scrapped',
+    scrappedAssetsHelp: 'Retired assets',
+    typeDistribution: 'Asset Type Distribution',
+    statusStructure: 'Asset Status Structure',
+    purchaseTrend: 'Purchase Trend in the Last 6 Months',
+    borrowFlow: 'Borrow Workflow Breakdown',
+    details: 'Detailed Statistics',
+    detailCategory: 'Category',
+    detailCount: 'Count',
+    noTrend: 'No trend data',
+  },
+  'ja-JP': {
+    eyebrow: '分析ダッシュボード',
+    title: '資産分析',
+    description:
+      'この分析ページでは、軽量な統計表示をより完成度の高い可視化ダッシュボードへ拡張し、発表やレビューで見せやすい構成にしています。',
+    asideTitle: '主要インサイト',
+    asideMeta: '現在最も構成比が高い資産タイプ',
+    noData: '統計データがありません',
+    totalAssets: '総資産数',
+    totalAssetsHelp: '全資産レコード',
+    idleAssets: '待機中資産',
+    idleAssetsHelp: '再配分可能',
+    repairingAssets: '修理中',
+    repairingAssetsHelp: '現在ロック中',
+    scrappedAssets: '廃棄済み',
+    scrappedAssetsHelp: '使用終了資産',
+    typeDistribution: '資産タイプ分布',
+    statusStructure: '資産状態構成',
+    purchaseTrend: '直近 6 か月の購入推移',
+    borrowFlow: '貸出フロー構成',
+    details: '統計明細',
+    detailCategory: '分類',
+    detailCount: '数量',
+    noTrend: '推移データがありません',
+  },
+} as const;
+
 const AssetChartsStudio: React.FC = () => {
+  const locale = useAppLocale();
+  const copy = copyMap[locale];
   const [loading, setLoading] = useState(false);
   const [dashboard, setDashboard] = useState<Awaited<ReturnType<typeof getDashboardSummary>>>();
 
@@ -24,23 +130,19 @@ const AssetChartsStudio: React.FC = () => {
 
   const topAssetType = dashboard?.typeStats?.[0];
   const borrowFlowStats = [
-    { name: '待审核', value: dashboard?.borrowPending || 0 },
-    { name: '已通过', value: dashboard?.borrowApproved || 0 },
-    { name: '已拒绝', value: dashboard?.borrowRejected || 0 },
-    { name: '已归还', value: dashboard?.borrowReturned || 0 },
+    { name: getBorrowStatusLabel('pending', locale), value: dashboard?.borrowPending || 0 },
+    { name: getBorrowStatusLabel('approved', locale), value: dashboard?.borrowApproved || 0 },
+    { name: getBorrowStatusLabel('rejected', locale), value: dashboard?.borrowRejected || 0 },
+    { name: getBorrowStatusLabel('returned', locale), value: dashboard?.borrowReturned || 0 },
   ];
 
   const typeChartOption = useMemo<EChartsOption>(() => {
     return {
       color: ['#0f766e', '#c9984b', '#1f2937', '#76a99c', '#d5b57b', '#7c8c87'],
-      tooltip: {
-        trigger: 'item',
-      },
+      tooltip: { trigger: 'item' },
       legend: {
         bottom: 0,
-        textStyle: {
-          color: '#55606f',
-        },
+        textStyle: { color: '#55606f' },
       },
       series: [
         {
@@ -65,9 +167,7 @@ const AssetChartsStudio: React.FC = () => {
   const statusChartOption = useMemo<EChartsOption>(() => {
     return {
       color: ['#134e4a'],
-      tooltip: {
-        trigger: 'axis',
-      },
+      tooltip: { trigger: 'axis' },
       grid: {
         left: 24,
         right: 12,
@@ -78,34 +178,20 @@ const AssetChartsStudio: React.FC = () => {
       xAxis: {
         type: 'category',
         data: dashboard?.statusStats?.map((item) => item.name) || [],
-        axisLine: {
-          lineStyle: {
-            color: '#d8ded8',
-          },
-        },
-        axisLabel: {
-          color: '#55606f',
-        },
+        axisLine: { lineStyle: { color: '#d8ded8' } },
+        axisLabel: { color: '#55606f' },
       },
       yAxis: {
         type: 'value',
-        splitLine: {
-          lineStyle: {
-            color: '#ecefea',
-          },
-        },
-        axisLabel: {
-          color: '#55606f',
-        },
+        splitLine: { lineStyle: { color: '#ecefea' } },
+        axisLabel: { color: '#55606f' },
       },
       series: [
         {
           type: 'bar',
           barWidth: 36,
           data: dashboard?.statusStats?.map((item) => item.value) || [],
-          itemStyle: {
-            borderRadius: [12, 12, 0, 0],
-          },
+          itemStyle: { borderRadius: [12, 12, 0, 0] },
         },
       ],
     };
@@ -114,9 +200,7 @@ const AssetChartsStudio: React.FC = () => {
   const trendChartOption = useMemo<EChartsOption>(() => {
     return {
       color: ['#c9984b'],
-      tooltip: {
-        trigger: 'axis',
-      },
+      tooltip: { trigger: 'axis' },
       grid: {
         left: 24,
         right: 20,
@@ -128,25 +212,13 @@ const AssetChartsStudio: React.FC = () => {
         type: 'category',
         data: dashboard?.monthlyPurchaseStats?.map((item) => item.name) || [],
         boundaryGap: false,
-        axisLine: {
-          lineStyle: {
-            color: '#d8ded8',
-          },
-        },
-        axisLabel: {
-          color: '#55606f',
-        },
+        axisLine: { lineStyle: { color: '#d8ded8' } },
+        axisLabel: { color: '#55606f' },
       },
       yAxis: {
         type: 'value',
-        splitLine: {
-          lineStyle: {
-            color: '#ecefea',
-          },
-        },
-        axisLabel: {
-          color: '#55606f',
-        },
+        splitLine: { lineStyle: { color: '#ecefea' } },
+        axisLabel: { color: '#55606f' },
       },
       series: [
         {
@@ -154,12 +226,8 @@ const AssetChartsStudio: React.FC = () => {
           smooth: true,
           data: dashboard?.monthlyPurchaseStats?.map((item) => item.value) || [],
           symbolSize: 10,
-          lineStyle: {
-            width: 4,
-          },
-          areaStyle: {
-            color: 'rgba(201, 152, 75, 0.16)',
-          },
+          lineStyle: { width: 4 },
+          areaStyle: { color: 'rgba(201, 152, 75, 0.16)' },
         },
       ],
     };
@@ -168,9 +236,7 @@ const AssetChartsStudio: React.FC = () => {
   const borrowFlowOption = useMemo<EChartsOption>(() => {
     return {
       color: ['#0f766e', '#1f2937', '#c9984b', '#7c8c87'],
-      tooltip: {
-        trigger: 'axis',
-      },
+      tooltip: { trigger: 'axis' },
       grid: {
         left: 24,
         right: 12,
@@ -180,30 +246,20 @@ const AssetChartsStudio: React.FC = () => {
       },
       xAxis: {
         type: 'value',
-        splitLine: {
-          lineStyle: {
-            color: '#ecefea',
-          },
-        },
-        axisLabel: {
-          color: '#55606f',
-        },
+        splitLine: { lineStyle: { color: '#ecefea' } },
+        axisLabel: { color: '#55606f' },
       },
       yAxis: {
         type: 'category',
         data: borrowFlowStats.map((item) => item.name),
-        axisLabel: {
-          color: '#55606f',
-        },
+        axisLabel: { color: '#55606f' },
       },
       series: [
         {
           type: 'bar',
           data: borrowFlowStats.map((item) => item.value),
           barWidth: 22,
-          itemStyle: {
-            borderRadius: 999,
-          },
+          itemStyle: { borderRadius: 999 },
         },
       ],
     };
@@ -211,46 +267,64 @@ const AssetChartsStudio: React.FC = () => {
 
   return (
     <WorkspacePage
-      eyebrow="Analytics Studio"
-      title="资产统计分析"
-      description="这一版统计页从轻量展示升级成更完整的可视化看板，用更克制但更有质感的图表风格来承接答辩和展示场景。"
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      description={copy.description}
       aside={{
-        title: '核心洞察',
-        value: topAssetType?.name || '暂无数据',
-        meta: topAssetType ? `当前占比最高的资产类型，共 ${topAssetType.value} 台。` : '等待系统生成图表数据。',
+        title: copy.asideTitle,
+        value: topAssetType?.name || copy.noData,
+        meta: topAssetType ? `${copy.asideMeta}: ${topAssetType.value}` : copy.noData,
       }}
     >
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} xl={6}>
-          <WorkspaceMetricCard label="资产总量" value={dashboard?.totalAssets || 0} helper="全量资产记录" />
+          <WorkspaceMetricCard
+            label={copy.totalAssets}
+            value={dashboard?.totalAssets || 0}
+            helper={copy.totalAssetsHelp}
+          />
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <WorkspaceMetricCard label="闲置资产" value={dashboard?.idleAssets || 0} helper="可再次调配" tone="accent" />
+          <WorkspaceMetricCard
+            label={copy.idleAssets}
+            value={dashboard?.idleAssets || 0}
+            helper={copy.idleAssetsHelp}
+            tone="accent"
+          />
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <WorkspaceMetricCard label="维修中" value={dashboard?.repairingAssets || 0} helper="处于锁定状态" tone="warm" />
+          <WorkspaceMetricCard
+            label={copy.repairingAssets}
+            value={dashboard?.repairingAssets || 0}
+            helper={copy.repairingAssetsHelp}
+            tone="warm"
+          />
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <WorkspaceMetricCard label="已报废" value={dashboard?.scrappedAssets || 0} helper="退出使用资产" />
+          <WorkspaceMetricCard
+            label={copy.scrappedAssets}
+            value={dashboard?.scrappedAssets || 0}
+            helper={copy.scrappedAssetsHelp}
+          />
         </Col>
       </Row>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={12}>
-          <WorkspacePanel title="资产类型分布" loading={loading}>
+          <WorkspacePanel title={copy.typeDistribution} loading={loading}>
             {dashboard?.typeStats?.length ? (
               <WorkspaceChart option={typeChartOption} />
             ) : (
-              <Empty description="暂无统计数据" />
+              <Empty description={copy.noData} />
             )}
           </WorkspacePanel>
         </Col>
         <Col xs={24} xl={12}>
-          <WorkspacePanel title="资产状态结构" loading={loading}>
+          <WorkspacePanel title={copy.statusStructure} loading={loading}>
             {dashboard?.statusStats?.length ? (
               <WorkspaceChart option={statusChartOption} />
             ) : (
-              <Empty description="暂无统计数据" />
+              <Empty description={copy.noData} />
             )}
           </WorkspacePanel>
         </Col>
@@ -258,32 +332,32 @@ const AssetChartsStudio: React.FC = () => {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={14}>
-          <WorkspacePanel title="最近 6 个月采购趋势" loading={loading}>
+          <WorkspacePanel title={copy.purchaseTrend} loading={loading}>
             {dashboard?.monthlyPurchaseStats?.length ? (
               <WorkspaceChart option={trendChartOption} />
             ) : (
-              <Empty description="暂无趋势数据" />
+              <Empty description={copy.noTrend} />
             )}
           </WorkspacePanel>
         </Col>
         <Col xs={24} xl={10}>
-          <WorkspacePanel title="借用流程结构" loading={loading}>
+          <WorkspacePanel title={copy.borrowFlow} loading={loading}>
             <WorkspaceChart option={borrowFlowOption} />
           </WorkspacePanel>
         </Col>
       </Row>
 
-      <WorkspacePanel title="统计明细" className="workspace-table-panel" loading={loading}>
+      <WorkspacePanel title={copy.details} className="workspace-table-panel" loading={loading}>
         <Table
           className="workspace-data-table"
           rowKey="name"
           pagination={false}
           columns={[
-            { title: '分类', dataIndex: 'name' },
-            { title: '数量', dataIndex: 'value', width: 100 },
+            { title: copy.detailCategory, dataIndex: 'name' },
+            { title: copy.detailCount, dataIndex: 'value', width: 100 },
           ]}
           dataSource={dashboard?.typeStats || []}
-          locale={{ emptyText: <Empty description="暂无统计明细" /> }}
+          locale={{ emptyText: <Empty description={copy.noData} /> }}
         />
       </WorkspacePanel>
     </WorkspacePage>

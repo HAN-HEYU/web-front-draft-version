@@ -1,10 +1,6 @@
-/**
- * 名称：管理员对话框
- * 作者：李洪文
- * 单位：山东大学
- * 上次修改：2023-3-3
- */
-import { getAdmin, addAdmin, updateAdmin } from '@/services/api/admin';
+import { useAppLocale } from '@/i18n/common';
+import { addAdmin, getAdmin, updateAdmin } from '@/services/api/admin';
+import { waitTime } from '@/utils/request';
 import {
   ProForm,
   ProFormInstance,
@@ -15,7 +11,6 @@ import {
 import { Button, Form, message, Modal } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PrivTable, { PrivTableRef } from './PrivTable';
-import { waitTime } from '@/utils/request';
 
 interface InputDialogProps {
   visible: boolean;
@@ -23,11 +18,133 @@ interface InputDialogProps {
   onClose: (result: boolean) => void;
 }
 
+const copyMap = {
+  'zh-CN': {
+    saveSuccess: '保存成功',
+    editTitle: '修改操作员',
+    createTitle: '新建操作员',
+    next: '下一步',
+    prev: '上一步',
+    selectAll: '全选',
+    clearAll: '清除全选',
+    submit: '提交',
+    basicInfo: '基本信息',
+    permissions: '权限',
+    userCode: '登录名称',
+    userCodeRequired: '请输入登录名称！',
+    name: '姓名',
+    nameRequired: '请输入姓名！',
+    sex: '性别',
+    female: '女',
+    male: '男',
+    password: '密码',
+    passwordPlaceholderEdit: '为空则不修改密码',
+    passwordPlaceholderCreate: '请输入密码',
+    passwordRequired: '请输入密码！',
+    department: '部门',
+    email: '电子邮箱',
+    phone: '手机号',
+    status: '状态',
+    disabled: '禁用',
+    enabled: '启用',
+  },
+  'zh-TW': {
+    saveSuccess: '儲存成功',
+    editTitle: '修改操作員',
+    createTitle: '新增操作員',
+    next: '下一步',
+    prev: '上一步',
+    selectAll: '全選',
+    clearAll: '清除全選',
+    submit: '提交',
+    basicInfo: '基本資訊',
+    permissions: '權限',
+    userCode: '登入名稱',
+    userCodeRequired: '請輸入登入名稱！',
+    name: '姓名',
+    nameRequired: '請輸入姓名！',
+    sex: '性別',
+    female: '女',
+    male: '男',
+    password: '密碼',
+    passwordPlaceholderEdit: '留空則不修改密碼',
+    passwordPlaceholderCreate: '請輸入密碼',
+    passwordRequired: '請輸入密碼！',
+    department: '部門',
+    email: '電子郵件',
+    phone: '手機號',
+    status: '狀態',
+    disabled: '停用',
+    enabled: '啟用',
+  },
+  'en-US': {
+    saveSuccess: 'Saved successfully',
+    editTitle: 'Edit Operator',
+    createTitle: 'Create Operator',
+    next: 'Next',
+    prev: 'Previous',
+    selectAll: 'Select All',
+    clearAll: 'Clear All',
+    submit: 'Submit',
+    basicInfo: 'Basic Info',
+    permissions: 'Permissions',
+    userCode: 'Login Name',
+    userCodeRequired: 'Please enter the login name.',
+    name: 'Name',
+    nameRequired: 'Please enter the name.',
+    sex: 'Gender',
+    female: 'Female',
+    male: 'Male',
+    password: 'Password',
+    passwordPlaceholderEdit: 'Leave empty to keep current password',
+    passwordPlaceholderCreate: 'Please enter a password',
+    passwordRequired: 'Please enter the password.',
+    department: 'Department',
+    email: 'Email',
+    phone: 'Phone',
+    status: 'Status',
+    disabled: 'Disabled',
+    enabled: 'Enabled',
+  },
+  'ja-JP': {
+    saveSuccess: '保存しました',
+    editTitle: '担当者を編集',
+    createTitle: '担当者を作成',
+    next: '次へ',
+    prev: '戻る',
+    selectAll: 'すべて選択',
+    clearAll: '選択を解除',
+    submit: '送信',
+    basicInfo: '基本情報',
+    permissions: '権限',
+    userCode: 'ログイン名',
+    userCodeRequired: 'ログイン名を入力してください。',
+    name: '氏名',
+    nameRequired: '氏名を入力してください。',
+    sex: '性別',
+    female: '女性',
+    male: '男性',
+    password: 'パスワード',
+    passwordPlaceholderEdit: '空欄の場合は変更しません',
+    passwordPlaceholderCreate: 'パスワードを入力してください',
+    passwordRequired: 'パスワードを入力してください。',
+    department: '部署',
+    email: 'メール',
+    phone: '電話番号',
+    status: '状態',
+    disabled: '無効',
+    enabled: '有効',
+  },
+} as const;
+
 export default function InputDialog(props: InputDialogProps) {
+  const locale = useAppLocale();
+  const copy = copyMap[locale];
   const formMapRef = useRef<React.MutableRefObject<ProFormInstance<any> | undefined>[]>([]);
   const [currentStep, setCurrentStep] = useState(0);
   const refPrivTable = useRef<PrivTableRef>(null);
   const [disablePrivSelect, setDisableSelect] = useState(false);
+
   const initData = useCallback(async (id?: number) => {
     if (id) {
       const result = await getAdmin({ id });
@@ -44,25 +161,24 @@ export default function InputDialog(props: InputDialogProps) {
     } else {
       setDisableSelect(false);
       await waitTime();
-      // 编辑场景下需要使用formMapRef循环设置formData
       formMapRef?.current?.forEach((formInstanceRef) => {
         formInstanceRef?.current?.setFieldsValue({ sex: '1', enabled: 'true' });
       });
     }
   }, []);
+
   useEffect(() => {
     setCurrentStep(0);
     initData(props.id);
-  }, [props.id, props.visible]);
+  }, [props.id, props.visible, initData]);
 
   const onSubmit = async (values: any) => {
-    console.log(values);
     if (props.id) {
       await updateAdmin({ ...values, id: props.id });
     } else {
       await addAdmin(values);
     }
-    message.success('保存成功');
+    message.success(copy.saveSuccess);
     props.onClose(true);
     return true;
   };
@@ -81,7 +197,7 @@ export default function InputDialog(props: InputDialogProps) {
             width={800}
             bodyStyle={{ padding: '32px 40px 48px' }}
             destroyOnClose
-            title={props.id ? '修改操作员' : '新建操作员'}
+            title={props.id ? copy.editTitle : copy.createTitle}
             open={props.visible}
             footer={submitter}
             onCancel={() => {
@@ -93,92 +209,92 @@ export default function InputDialog(props: InputDialogProps) {
         );
       }}
       submitter={{
-        render: (props) => {
-          if (props.step === 0) {
+        render: (submitterProps) => {
+          if (submitterProps.step === 0) {
             return (
-              <Button type="primary" onClick={() => props.onSubmit?.()}>
-                下一步
+              <Button type="primary" onClick={() => submitterProps.onSubmit?.()}>
+                {copy.next}
               </Button>
             );
           }
 
           return [
-            <Button key="gotoOne" onClick={() => props.onPre?.()}>
-              上一步
+            <Button key="gotoOne" onClick={() => submitterProps.onPre?.()}>
+              {copy.prev}
             </Button>,
             <Button key="selectAll" onClick={() => refPrivTable.current?.selectAll()}>
-              全选
+              {copy.selectAll}
             </Button>,
             <Button key="clearSel" onClick={() => refPrivTable.current?.clearSelections()}>
-              清除全选
+              {copy.clearAll}
             </Button>,
-            <Button key="submit" type="primary" onClick={() => props.onSubmit?.()}>
-              提交
+            <Button key="submit" type="primary" onClick={() => submitterProps.onSubmit?.()}>
+              {copy.submit}
             </Button>,
           ];
         },
       }}
       onFinish={onSubmit}
     >
-      <StepsForm.StepForm title="基本信息">
+      <StepsForm.StepForm title={copy.basicInfo}>
         <ProForm.Group>
           <ProFormText
             name="userCode"
-            label="登录名称"
+            label={copy.userCode}
             disabled={!!props.id}
             rules={[
               {
                 required: true,
-                message: '请输入登录名称！',
+                message: copy.userCodeRequired,
               },
             ]}
           />
           <ProFormText
             name="name"
-            label="姓名"
+            label={copy.name}
             rules={[
               {
                 required: true,
-                message: '请输入姓名！',
+                message: copy.nameRequired,
               },
             ]}
           />
           <ProFormSelect<number>
             name="sex"
             width="xs"
-            label="性别"
+            label={copy.sex}
             valueEnum={{
-              0: '女',
-              1: '男',
+              0: copy.female,
+              1: copy.male,
             }}
           />
           <ProFormText.Password
             name="password"
-            placeholder={props.id ? '为空则不修改密码' : '请输入密码'}
+            placeholder={props.id ? copy.passwordPlaceholderEdit : copy.passwordPlaceholderCreate}
             fieldProps={{ defaultValue: '', autoComplete: 'new-password' }}
-            label="密码"
+            label={copy.password}
             rules={[
               {
                 required: !props.id,
-                message: '请输入密码！',
+                message: copy.passwordRequired,
               },
             ]}
           />
-          <ProFormText name="department" label="部门" />
-          <ProFormText name="email" label="电子邮箱" />
-          <ProFormText name="phone" label="手机号" />
+          <ProFormText name="department" label={copy.department} />
+          <ProFormText name="email" label={copy.email} />
+          <ProFormText name="phone" label={copy.phone} />
           <ProFormSelect
             name="enabled"
             width="xs"
-            label="状态"
+            label={copy.status}
             valueEnum={{
-              false: '禁用',
-              true: '启用',
+              false: copy.disabled,
+              true: copy.enabled,
             }}
           />
         </ProForm.Group>
       </StepsForm.StepForm>
-      <StepsForm.StepForm title="权限">
+      <StepsForm.StepForm title={copy.permissions}>
         <Form.Item name="modList">
           <PrivTable ref={refPrivTable} disabled={disablePrivSelect} />
         </Form.Item>
